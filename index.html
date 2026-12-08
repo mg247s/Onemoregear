@@ -252,10 +252,14 @@ $("aForgot").onclick = async () => {
   $("aMsg").textContent = error ? error.message : "Wenn ein Konto existiert, ist ein Link zum Zurücksetzen unterwegs.";
 };
 
-sb.auth.onAuthStateChange(async (event, session) => {
-  if (event === "PASSWORD_RECOVERY"){ user = session && session.user; showApp(); openPassword(true); return; }
-  if (session && session.user){ const first = !user; user = session.user; if (first) { showApp(); await loadAll(); logEvent("app_open"); } }
-  else { user = null; profile = null; showAuth(); }
+// Wichtig: Innerhalb von onAuthStateChange keine Supabase-Abfragen abwarten – das blockiert
+// supabase-js (Auth-Sperre) beim Neuladen der Seite. Daher alles per setTimeout entkoppeln.
+sb.auth.onAuthStateChange((event, session) => {
+  setTimeout(async () => {
+    if (event === "PASSWORD_RECOVERY"){ user = session && session.user; showApp(); openPassword(true); return; }
+    if (session && session.user){ const first = !user; user = session.user; if (first) { showApp(); await loadAll(); logEvent("app_open"); } }
+    else { user = null; profile = null; showAuth(); }
+  }, 0);
 });
 function showAuth(){ $("authView").classList.remove("hidden"); $("appView").classList.add("hidden"); closeAll(); }
 function showApp(){ $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); }
