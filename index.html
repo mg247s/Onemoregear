@@ -153,6 +153,25 @@ code{font-size:12.5px;word-break:break-all}
 .sw.on{background:var(--ok)}.sw.on::after{transform:translateX(20px)}
 .hp .up,.hp .down{color:inherit}
 .hp .bar{visibility:hidden}
+/* Sound-Rezepte */
+.step{background:var(--card);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:32px 1fr;gap:4px 12px}
+.step .n{grid-row:span 3;width:28px;height:28px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.step.off .n{background:var(--line);color:var(--muted)}
+.step .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step .h img{width:34px;height:34px;border-radius:8px;object-fit:cover}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:6px}
+.knob{background:var(--card2);border-radius:10px;padding:6px 9px}
+.knob small{display:block;color:var(--muted);font-size:12px}
+.knob b{font-size:15px}
+.tips{margin:0;padding:12px 14px 12px 32px;background:var(--card);border-radius:var(--r)}
+.tips li{margin:4px 0}
+.rig{display:flex;align-items:flex-end;gap:0;overflow-x:auto;padding:14px 6px 10px;background:var(--card);border-radius:var(--r);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rig::-webkit-scrollbar{display:none}
+.rig .it{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;text-align:center}
+.rig .it svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.rig .it.off svg{opacity:.35}
+.rig .it span{font-size:11.5px;line-height:1.2;color:var(--muted);max-width:84px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rig .cable{flex:none;width:22px;height:3px;border-radius:2px;background:#555;align-self:center;margin-bottom:34px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -189,6 +208,7 @@ code{font-size:12.5px;word-break:break-all}
   <nav class="drawer" id="drawer" aria-label="Hauptmenü">
     <div class="brand logo"><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-12 16 16)"><path d="M16 29.5Q14 29.5 12.2 27L6.6 18.8Q4.4 15 5.5 11.3Q7.2 5.8 16 5.5Q24.8 5.8 26.5 11.3Q27.6 15 25.4 18.8L19.8 27Q18 29.5 16 29.5Z" fill="#1f4a37"/><path d="M9.6 15.2H14.8M12.2 12.6V17.8" stroke="#ff8a4c" stroke-width="2.1" stroke-linecap="round"/><path d="M18.2 12.4L20.4 11V20.2" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg><span>One <span class="more">More</span> Gear</span></div>
     <button class="nav" data-view="collection">Sammlung <span class="cnt" id="nCol"></span></button>
+    <button class="nav" data-view="tones">Sound-Rezepte <span class="cnt" id="nTone"></span></button>
     <button class="nav" data-view="searches">Suchaufträge <span id="nSrch"></span></button>
     <button class="nav" data-view="market">Markt <span class="cnt" id="nMkt"></span></button>
     <button class="nav" data-view="sources">Durchsuchte Märkte</button>
@@ -236,7 +256,7 @@ const DOCK = {manual:"Anleitung",schematic:"Schaltplan",spec:"Daten",video_setti
 const KIND = {marketplace:"Marktplatz",dealer:"Händler",classifieds:"Kleinanzeigen"};
 
 let user = null, profile = null, view = "collection", filter = "all", mktQ = "";
-let D = {instruments:[], searches:[], listings:[], categories:[], sources:[]};
+let D = {instruments:[], searches:[], listings:[], categories:[], sources:[], tones:[]};
 const photoUrl = {};   // Pfad -> signierte URL
 
 function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast on" + (err ? " err" : ""); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "toast", 3200); }
@@ -314,7 +334,7 @@ $("mHide").onclick = () => setHide(!hidePrices, true);
 applyHide();
 $("mPass").onclick = () => { closeAll(); openPassword(false); };
 
-const TITLES = {collection:"Sammlung", searches:"Suchaufträge", market:"Markt", sources:"Durchsuchte Märkte", log:"Protokoll", runs:"Agent-Läufe"};
+const TITLES = {collection:"Sammlung", tones:"Sound-Rezepte", searches:"Suchaufträge", market:"Markt", sources:"Durchsuchte Märkte", log:"Protokoll", runs:"Agent-Läufe"};
 function go(v){ view = v; try { history.replaceState(null, "", "#" + v); } catch {} render(); window.scrollTo(0, 0); }
 
 /* ---------------- Daten ---------------- */
@@ -325,15 +345,17 @@ document.addEventListener("visibilitychange", () => {
 async function loadAll(){
   lastLoad = Date.now();
   try {
-    const [p, ins, srch, lst, cat, src] = await Promise.all([
+    const [p, ins, srch, lst, cat, src, tn] = await Promise.all([
       sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       sb.from("instrument").select("*, model(brand,name,variant), valuation(id,value_low,value_mid,value_high,basis_count,method,valued_at), resource(id,kind,title,url,source,note,storage_path)").order("sold").order("id"),
       sb.from("search_profile").select("*, search_hit(seen, found_at, listing(*, source(name)))").order("id"),
       sb.from("listing").select("*, source(name)").eq("status","active").order("last_seen", {ascending:false}).limit(300),
       sb.from("category").select("*").order("label"),
-      sb.from("source").select("*").order("name")
+      sb.from("source").select("*").order("name"),
+      sb.from("tone_request").select("*").order("created_at", {ascending:false}).limit(100)
     ]);
-    for (const r of [p, ins, srch, lst, cat, src]) if (r.error) throw r.error;
+    for (const r of [p, ins, srch, lst, cat, src, tn]) if (r.error) throw r.error;
+    D.tones = tn.data || [];
     profile = p.data;
     if (profile && typeof profile.hide_prices === "boolean" && profile.hide_prices !== hidePrices){ hidePrices = profile.hide_prices; try { localStorage.setItem("omg_hide_prices", hidePrices ? "1" : "0"); } catch {} applyHide(); }
     D.instruments = ins.data; D.searches = srch.data; D.listings = lst.data; D.categories = cat.data; D.sources = src.data;
@@ -362,10 +384,11 @@ function render(){
   document.querySelectorAll(".nav").forEach(b => b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"));
   $("nCol").textContent = D.instruments.filter(i => !i.sold).length || "";
   $("nMkt").textContent = D.listings.length || "";
+  $("nTone").textContent = D.tones.length || "";
   const unseen = D.searches.reduce((a, s) => a + (s.search_hit || []).filter(h => !h.seen).length, 0);
   $("nSrch").className = unseen ? "badge" : "cnt"; $("nSrch").textContent = unseen || (D.searches.length || "");
-  $("fab").classList.toggle("hidden", !["collection","searches"].includes(view));
-  ({collection: viewCollection, searches: viewSearches, market: viewMarket, sources: viewSources, log: viewLog, runs: viewRuns})[view]();
+  $("fab").classList.toggle("hidden", !["collection","searches","tones"].includes(view));
+  ({collection: viewCollection, tones: viewTones, searches: viewSearches, market: viewMarket, sources: viewSources, log: viewLog, runs: viewRuns})[view]();
 }
 
 function viewCollection(){
@@ -461,8 +484,80 @@ async function viewRuns(){
   const { data, error } = await sb.from("agent_run").select("*").order("started_at", {ascending:false}).limit(50);
   if (error){ fail(error, "Agent-Läufe"); return; }
   const S = {ok:"erfolgreich", partial:"teilweise", failed:"fehlgeschlagen", running:"läuft"};
-  $("main").innerHTML = data.length ? `<div class="list">${data.map(r => `<div class="li"><b>${r.kind === "markt" ? "Markt-Lauf" : r.kind === "doku" ? "Doku-Lauf" : "Lauf"}</b> <span class="pill ${r.status === "failed" ? "acc" : ""}">${esc(S[r.status] || r.status)}</span>
+  $("main").innerHTML = data.length ? `<div class="list">${data.map(r => `<div class="li"><b>${r.kind === "markt" ? "Markt-Lauf" : r.kind === "doku" ? "Doku-Lauf" : r.kind === "tone" ? "Sound-Lauf" : "Lauf"}</b> <span class="pill ${r.status === "failed" ? "acc" : ""}">${esc(S[r.status] || r.status)}</span>
     <small>${esc(dt(r.started_at))}${r.finished_at ? " – " + esc(dt(r.finished_at)) : ""}</small>${r.summary ? `<small>${esc(r.summary)}</small>` : ""}${r.errors ? `<small class="down">${esc(JSON.stringify(r.errors)).slice(0, 200)}</small>` : ""}</div>`).join("")}</div>` : `<div class="empty">Noch keine Agent-Läufe.</div>`;
+}
+
+/* ---------------- Sound-Rezepte ---------------- */
+const TONE_ST = {pending:"wartet auf Recherche", running:"wird recherchiert", done:"fertig", failed:"nicht gefunden"};
+
+/* Gezeichnete Geräte-Icons für die Signalkette */
+const KIND_OF = c => { const k = String(c.kind || "").toLowerCase(); if (k) return k;
+  const i = c.instrument_id != null && D.instruments.find(x => String(x.id) === String(c.instrument_id)), cat = i && i.category_id;
+  return cat === "guitar" || cat === "bass" ? "guitar" : cat === "amp" ? "amp" : cat === "effect" ? "pedal" : "other"; };
+const COL = v => /^#[0-9a-f]{3,6}$/i.test(String(v || "")) ? v : null;
+function lum(h){ h = h.replace("#",""); if (h.length === 3) h = h.split("").map(x => x + x).join(""); const n = parseInt(h, 16); return (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)) / 255; }
+function gearIcon(c){
+  const k = KIND_OF(c), col = COL(c.color);
+  if (k === "guitar") { const b = col || "#2f6b52";
+    return `<svg width="40" height="84" viewBox="0 0 40 84"><rect x="17" y="2" width="6" height="12" rx="2" fill="#3a2a1a"/><rect x="18" y="12" width="4" height="36" fill="#c8a06a"/><path d="M20 44c-9 0-14 5-12 12 1 4-3 6-3 12 0 8 7 13 15 13s15-5 15-13c0-6-4-8-3-12 2-7-3-12-12-12z" fill="${b}"/><rect x="14" y="58" width="12" height="3" rx="1" fill="#eee"/><rect x="14" y="66" width="12" height="3" rx="1" fill="#eee"/><circle cx="29" cy="72" r="2" fill="#ddd"/></svg>`; }
+  if (k === "amp" || k === "cab") { const b = col || "#1d1d1f", head = k === "amp";
+    return `<svg width="76" height="64" viewBox="0 0 76 64"><rect x="2" y="2" width="72" height="60" rx="5" fill="${b}"/>${head ? `<rect x="6" y="6" width="64" height="14" rx="2" fill="#c9b37e"/>${[0,1,2,3,4,5].map(n => `<circle cx="${13 + n*10}" cy="13" r="3" fill="#222"/>`).join("")}` : ""}<rect x="6" y="${head ? 24 : 6}" width="64" height="${head ? 34 : 52}" rx="3" fill="#3b3a36"/><path d="${Array.from({length: head ? 8 : 12}, (_, n) => `M8 ${(head ? 27 : 9) + n*4}h60`).join("")}" stroke="#55534d" stroke-width="1.5"/></svg>`; }
+  if (k === "pedal") { const b = col || "#5a6b7a", ink = lum(b) > .6 ? "#222" : "#f2f2f2", n = Math.max(1, Math.min(4, (Array.isArray(c.settings) ? c.settings.length : 2)));
+    const w = 46, gap = w / (n + 1);
+    return `<svg width="52" height="74" viewBox="0 0 52 74"><rect x="3" y="2" width="46" height="70" rx="6" fill="${b}"/>${Array.from({length: n}, (_, j) => `<circle cx="${3 + gap*(j+1)}" cy="14" r="${n > 3 ? 4 : 5}" fill="#1a1a1a"/><path d="M${3 + gap*(j+1)} 14v-${n > 3 ? 3 : 4}" stroke="#fff" stroke-width="1.4"/>`).join("")}<rect x="9" y="28" width="34" height="12" rx="2" fill="none" stroke="${ink}" stroke-opacity=".5"/><circle cx="26" cy="56" r="7" fill="#c9c9c9" stroke="#888"/><circle cx="40" cy="44" r="2" fill="${c.on === false ? "#444" : "#ff3b30"}"/></svg>`; }
+  return `<svg width="52" height="52" viewBox="0 0 52 52"><rect x="4" y="8" width="44" height="36" rx="6" fill="${col || "#666"}"/><circle cx="16" cy="26" r="5" fill="#222"/><circle cx="36" cy="26" r="5" fill="#222"/></svg>`;
+}
+function rigHtml(chain){
+  return `<div class="rig" aria-label="Signalkette">${chain.map((c, k) => { const i = c.instrument_id != null && D.instruments.find(x => String(x.id) === String(c.instrument_id));
+    return `${k ? `<span class="cable"></span>` : ""}<div class="it${c.on === false ? " off" : ""}">${gearIcon(c)}<span>${esc(c.short || c.name || (i && i.title) || "")}</span></div>`; }).join("")}</div>`;
+}
+function viewTones(){
+  const intro = `<p class="small muted" style="margin:4px 4px 12px">Gib einen Song ein. Der Agent recherchiert, wie der Original-Sound entsteht, und baut ihn mit deinem Equipment nach – mit Signalkette und Reglerstellungen.</p>`;
+  $("main").innerHTML = intro + (D.tones.length ? `<div class="group">${D.tones.map(t => {
+    const st = TONE_ST[t.status] || t.status;
+    return `<button class="row" data-tone="${esc(t.id)}"><span class="thumb">${t.status === "done" ? "♫" : "…"}</span>
+      <span style="flex:1"><span class="t">${esc(t.song)}</span><span class="s">${esc([t.artist, t.notes].filter(Boolean).join(" · "))}</span></span>
+      <span class="pill${t.status === "done" ? "" : t.status === "failed" ? " acc" : ""}">${esc(st)}</span></button>`; }).join("")}</div>`
+    : `<div class="empty">Noch keine Sound-Rezepte. Tippe auf + und gib z. B. „Slow Dancing in a Burning Room – John Mayer“ ein.</div>`);
+}
+function formNewTone(){
+  openSheet("Neues Sound-Rezept", `<form id="fTone">
+    <label class="field"><span>Song *</span><input name="song" required maxlength="200" placeholder="z. B. Little Wing"></label>
+    <label class="field"><span>Interpret</span><input name="artist" maxlength="200" placeholder="z. B. Jimi Hendrix"></label>
+    <label class="field"><span>Welcher Teil? (optional)</span><input name="notes" maxlength="1000" placeholder="z. B. Intro-Clean, Solo, Live-Version 2007"></label></form>`, "Anlegen", async () => {
+    const f = $("fTone"); if (!f.reportValidity()) return; const g = Object.fromEntries(new FormData(f));
+    const { error } = await sb.from("tone_request").insert({song: g.song.trim(), artist: g.artist.trim() || null, notes: g.notes.trim() || null});
+    if (error) return fail(error, "Sound-Rezept"); closeSheet(); toast("Angelegt. Das Rezept kommt mit dem nächsten Sound-Lauf des Agenten."); loadAll();
+  });
+}
+function openTone(id){
+  const t = D.tones.find(x => String(x.id) === String(id)); if (!t) return;
+  const r = t.result || {}, arr = v => Array.isArray(v) ? v : [];
+  const inst = iid => D.instruments.find(i => String(i.id) === String(iid));
+  let body = `<p class="muted" style="margin:0 2px 12px">${esc([t.artist, t.notes].filter(Boolean).join(" · "))}</p>`;
+  if (t.status !== "done"){
+    body += `<div class="empty">${t.status === "failed" ? esc(r.summary || "Zu diesem Song hat der Agent nichts Belastbares gefunden.") : "Der Agent hat diesen Song noch nicht recherchiert. Das Rezept erscheint nach dem nächsten Sound-Lauf."}</div>`;
+  } else {
+    if (r.summary) body += `<div class="section">Der Original-Sound</div><div class="tips" style="padding-left:14px">${esc(r.summary)}${r.confidence ? `<div class="small muted" style="margin-top:6px">Sicherheit der Recherche: ${esc(r.confidence)}</div>` : ""}</div>`;
+    if (arr(r.original).length) body += `<div class="section">Original-Equipment</div><div class="kv">${arr(r.original).map(o => `<div>${esc(o.part)}</div><div>${esc([o.item, o.note].filter(Boolean).join(" – "))}</div>`).join("")}</div>`;
+    if (arr(r.chain).length) body += `<div class="section">Deine Signalkette</div>` + rigHtml(arr(r.chain)) + `<div style="height:10px"></div>` + arr(r.chain).map((c, k) => {
+      const i = c.instrument_id != null ? inst(c.instrument_id) : null, ph = i && (i.photos || [])[0], img = ph && photoUrl[ph];
+      return `<div class="step${c.on === false ? " off" : ""}"><span class="n">${k + 1}</span>
+        <div class="h">${img ? `<img src="${esc(img)}" alt="">` : ""}<b>${esc(c.name || (i && i.title) || "")}</b>${c.role ? `<span class="small muted">${esc(c.role)}</span>` : ""}${c.on === false ? `<span class="pill">aus</span>` : ""}</div>
+        ${arr(c.settings).length ? `<div class="knobs">${arr(c.settings).map(s => `<div class="knob"><small>${esc(s.knob)}</small><b>${esc(s.value)}</b></div>`).join("")}</div>` : "<div></div>"}
+        ${c.note ? `<div class="small muted">${esc(c.note)}</div>` : "<div></div>"}</div>`; }).join("");
+    if (arr(r.missing).length) body += `<div class="section">Fehlt dir – so gleichst du es aus</div><div class="kv">${arr(r.missing).map(m => `<div>${esc(m.item)}</div><div>${esc(m.alternative || "")}</div>`).join("")}</div>`;
+    if (arr(r.tips).length) body += `<div class="section">Spieltipps</div><ul class="tips">${arr(r.tips).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    const src = arr(r.sources).filter(s => safeUrl(s.url));
+    if (src.length) body += `<div class="section">Quellen</div><div class="list">${src.map(s => `<a class="li" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join("")}</div>`;
+    if (t.done_at) body += `<p class="small muted" style="margin:12px 4px">Recherchiert am ${esc(dt(t.done_at))}</p>`;
+  }
+  body += `<div class="chips" style="padding-top:14px">${t.status !== "pending" ? `<button class="chip" id="toneRedo">Neu recherchieren</button>` : ""}<button class="chip" id="toneDel">Löschen</button></div>`;
+  openSheet(t.song, body);
+  const redo = $("toneRedo"); if (redo) redo.onclick = async () => { const { error } = await sb.from("tone_request").update({status: "pending"}).eq("id", t.id); if (error) return fail(error); closeSheet(); toast("Kommt mit dem nächsten Sound-Lauf neu."); loadAll(); };
+  $("toneDel").onclick = async ev => { const b = ev.currentTarget; if (b.dataset.sure !== "1"){ b.dataset.sure = "1"; b.textContent = "Wirklich löschen?"; return; }
+    const { error } = await sb.from("tone_request").delete().eq("id", t.id); if (error) return fail(error); closeSheet(); toast("Gelöscht."); loadAll(); };
 }
 
 /* ---------------- Blatt (Details, Formulare) ---------------- */
@@ -619,9 +714,10 @@ $("filePick").addEventListener("change", async () => {
 
 /* ---------------- Klicks ---------------- */
 document.addEventListener("click", async ev => {
-  const t = ev.target.closest("[data-open],[data-filter],[data-seen],[data-toggle],[data-sdel],[data-logtab],[data-photo],[data-sell],[data-del],[data-srctoggle]"); if (!t) return;
+  const t = ev.target.closest("[data-tone],[data-open],[data-filter],[data-seen],[data-toggle],[data-sdel],[data-logtab],[data-photo],[data-sell],[data-del],[data-srctoggle]"); if (!t) return;
   const d = t.dataset;
-  if (d.open) openInstrument(d.open);
+  if (d.tone) openTone(d.tone);
+  else if (d.open) openInstrument(d.open);
   else if (d.filter){ filter = d.filter; render(); }
   else if (d.logtab){ logTab = d.logtab; render(); }
   else if (d.photo){ photoFor = d.photo; $("filePick").click(); }
@@ -632,7 +728,7 @@ document.addEventListener("click", async ev => {
   else if (d.sdel){ if (t.dataset.sure !== "1"){ t.dataset.sure = "1"; t.textContent = "Wirklich löschen?"; return; } const { error } = await sb.from("search_profile").delete().eq("id", d.sdel); if (error) return fail(error); toast("Suchauftrag gelöscht."); loadAll(); }
   else if (d.srctoggle){ const { error } = await sb.from("source").update({active: d.on !== "1"}).eq("id", d.srctoggle); if (error) return fail(error); loadAll(); }
 });
-$("fab").onclick = () => view === "searches" ? formNewSearch() : formNewInstrument();
+$("fab").onclick = () => view === "searches" ? formNewSearch() : view === "tones" ? formNewTone() : formNewInstrument();
 
 const start = (location.hash || "").slice(1); if (TITLES[start]) view = start;
 sb.auth.getSession().then(({data}) => { if (!data.session) showAuth(); });
