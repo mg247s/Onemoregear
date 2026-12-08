@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4a37">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gear-Markt">
+<title>Gear-Markt</title>
+<style>
+/* Gear-Markt Web-App – mobil zuerst, Menüs links/rechts ausklappbar (iOS-Stil) */
+:root{color-scheme:light dark;
+  --bg:#f2f2f7;--card:#fff;--card2:#f7f7fa;--ink:#111;--muted:#6b6b73;--line:#e3e3e8;
+  --brand:#1f4a37;--brand-ink:#fff;--acc:#d9531e;--ok:#1f8a4c;--bad:#c0392b;--sheet:rgba(255,255,255,.86);
+  --r:14px;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--card2:#2a2a2d;--ink:#f2f2f2;--muted:#9a9aa1;--line:#2f2f33;--brand:#2f6b52;--acc:#ff8a4c;--ok:#4cd07f;--bad:#ff6b5e;--sheet:rgba(28,28,30,.86)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--brand)}
+@media (prefers-color-scheme:dark){a{color:#7fd1a8}}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hidden{display:none!important}
+.muted{color:var(--muted)}.small{font-size:13.5px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--ok)}.down{color:var(--bad)}
+
+/* Kopfleiste */
+.top{position:sticky;top:0;z-index:20;padding:calc(var(--safe-t) + 6px) 8px 6px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;
+  background:var(--sheet);-webkit-backdrop-filter:saturate(1.8) blur(18px);backdrop-filter:saturate(1.8) blur(18px);border-bottom:.5px solid var(--line)}
+.top h1{margin:0;text-align:center;font-size:17px;font-weight:600}
+.iconbtn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center}
+.iconbtn:active{background:var(--line)}
+.iconbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.avatar{width:32px;height:32px;border-radius:16px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:14px}
+
+/* Ausklapp-Menüs */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;z-index:50;width:min(84vw,320px);background:var(--card);transform:translateX(-102%);transition:transform .25s ease;
+  padding:calc(var(--safe-t) + 16px) 12px calc(var(--safe-b) + 16px);display:flex;flex-direction:column;gap:4px;box-shadow:0 0 40px rgba(0,0,0,.2)}
+.drawer.on{transform:none}
+.drawer .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;font-size:20px}
+.drawer .brand i{width:34px;height:34px;border-radius:9px;background:var(--brand);display:grid;place-items:center}
+.nav{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;font-size:16px;text-align:left;width:100%}
+.nav[aria-current=page]{background:var(--card2);font-weight:600}
+.nav .cnt{margin-left:auto;font-size:13px;color:var(--muted)}
+.nav .badge{margin-left:auto;background:var(--acc);color:#fff;border-radius:99px;padding:1px 8px;font-size:12.5px;font-weight:700}
+.menu{position:fixed;z-index:50;top:calc(var(--safe-t) + 52px);right:8px;width:min(92vw,300px);background:var(--card);border-radius:var(--r);box-shadow:0 10px 40px rgba(0,0,0,.25);
+  transform-origin:top right;transform:scale(.92);opacity:0;pointer-events:none;transition:all .15s ease;overflow:hidden}
+.menu.on{transform:none;opacity:1;pointer-events:auto}
+.menu .who{padding:14px 16px;border-bottom:.5px solid var(--line)}
+.menu button{display:block;width:100%;text-align:left;padding:13px 16px;border-bottom:.5px solid var(--line)}
+.menu button:last-child{border:0;color:var(--bad)}
+
+/* Inhalte */
+main{max-width:760px;margin:0 auto;padding:12px 14px calc(var(--safe-b) + 96px)}
+.hero{background:var(--brand);color:var(--brand-ink);border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-bottom:14px}
+.hero .lbl{font-size:13px;opacity:.8}
+.hero .big{font-size:32px;font-weight:700;letter-spacing:-.02em}
+.hero .side{text-align:right;align-self:end}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:99px;background:var(--card);font-size:14.5px;border:.5px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.group{background:var(--card);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;width:100%;text-align:left;border-bottom:.5px solid var(--line);min-height:64px}
+.row:last-child{border:0}
+.row:active{background:var(--card2)}
+.thumb{width:56px;height:56px;border-radius:10px;background:var(--card2);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:22px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.row .t{font-weight:600;font-size:15.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .s{font-size:13px;color:var(--muted);margin-top:2px}
+.row .v{margin-left:auto;text-align:right;flex:none}
+.row .v b{display:block;font-size:15.5px}
+.row .v span{font-size:12.5px}
+.section{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:20px 4px 8px}
+.empty{padding:28px 18px;text-align:center;color:var(--muted);background:var(--card);border-radius:var(--r)}
+.search{width:100%;padding:10px 14px;border-radius:11px;border:0;background:var(--card);margin-bottom:10px;font-size:16px}
+.fab{position:fixed;right:18px;bottom:calc(var(--safe-b) + 20px);z-index:30;width:58px;height:58px;border-radius:29px;background:var(--brand);color:#fff;
+  font-size:30px;line-height:58px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--card2);color:var(--muted)}
+.pill.acc{background:var(--acc);color:#fff}
+
+/* Detail-/Formular-Blatt (von unten) */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:94vh;background:var(--bg);border-radius:16px 16px 0 0;transform:translateY(102%);transition:transform .28s ease;
+  display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.sheet.on{transform:none}
+@media(min-width:760px){.sheet{left:50%;width:720px;margin-left:-360px}}
+.sheet header{display:grid;grid-template-columns:104px 1fr 104px;align-items:center;padding:10px 12px;border-bottom:.5px solid var(--line)}
+.sheet header::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--line)}
+.sheet header h2{margin:0;font-size:16px;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet header button{color:var(--brand);font-size:16px;padding:8px;text-align:left}
+.sheet header button.r{text-align:right;font-weight:600}
+.sheet .body{overflow-y:auto;padding:14px 14px calc(var(--safe-b) + 24px);-webkit-overflow-scrolling:touch}
+.gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:var(--r);margin-bottom:12px}
+.gallery img{flex:none;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r);scroll-snap-align:center;background:var(--card2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:0;background:var(--card);border-radius:var(--r);overflow:hidden}
+.kv div{padding:11px 14px;border-bottom:.5px solid var(--line);font-size:15px}
+.kv div:nth-child(odd){color:var(--muted);padding-right:6px}
+.kv div:nth-child(even){text-align:right}
+.kv div:nth-last-child(-n+2){border-bottom:0}
+.valuebox{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.valuebox .big{font-size:30px;font-weight:700}
+.bar{height:6px;border-radius:3px;background:var(--card2);position:relative;margin:10px 0 4px}
+.bar i{position:absolute;top:-3px;width:12px;height:12px;border-radius:6px;background:var(--brand);margin-left:-6px}
+.actions{display:grid;gap:8px;margin-top:16px}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;background:var(--card);font-weight:600;text-align:center;font-size:16px}
+.btn.pri{background:var(--brand);color:#fff}
+.btn.dng{color:var(--bad)}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.li{display:block;padding:11px 14px;border-bottom:.5px solid var(--line);font-size:15px;text-decoration:none;color:var(--ink)}
+.li:last-child{border:0}
+.li small{display:block;color:var(--muted);font-size:13px}
+form .field{display:block;background:var(--card);padding:10px 14px;border-bottom:.5px solid var(--line)}
+form .field:first-child{border-radius:var(--r) var(--r) 0 0}form .field:last-of-type{border-radius:0 0 var(--r) var(--r);border:0}
+form .field span{display:block;font-size:12.5px;color:var(--muted)}
+form .field input,form .field select,form .field textarea{width:100%;border:0;background:none;padding:2px 0;font-size:16px;outline:none}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 90px);transform:translateX(-50%) translateY(20px);z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;
+  font-size:14.5px;opacity:0;transition:all .2s;max-width:90vw;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--bad);color:#fff}
+
+/* Anmeldung */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--brand),#0d2219)}
+.auth .box{width:min(100%,380px);background:var(--card);border-radius:22px;padding:24px 20px}
+.auth h1{margin:0 0 4px;font-size:26px}
+.auth p{margin:0 0 18px;color:var(--muted)}
+.auth .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:16px}
+.auth .seg button{padding:8px;border-radius:8px;font-weight:600;font-size:14.5px;color:var(--muted)}
+.auth .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.auth input{width:100%;padding:13px 14px;border-radius:11px;border:1px solid var(--line);background:var(--bg);margin-bottom:10px;font-size:16px}
+.auth .link{color:var(--brand);font-size:14.5px;margin-top:12px;display:inline-block}
+.auth .msg{font-size:14px;margin-top:10px;min-height:1em}
+.log{font-size:14px}
+.log .li b{font-weight:600}
+code{font-size:12.5px;word-break:break-all}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<!-- Anmeldung -->
+<section id="authView" class="auth hidden" aria-label="Anmeldung">
+  <div class="box">
+    <h1>Gear-Markt</h1>
+    <p>Deine Sammlung, ihr Marktwert und die Angebote, die zählen.</p>
+    <div class="seg" role="tablist"><button id="segLogin" aria-pressed="true">Anmelden</button><button id="segSignup" aria-pressed="false">Registrieren</button></div>
+    <form id="authForm" autocomplete="on">
+      <input id="aName" class="hidden" type="text" placeholder="Name" autocomplete="name">
+      <input id="aMail" type="email" placeholder="E-Mail" required autocomplete="email">
+      <input id="aPass" type="password" placeholder="Passwort (mind. 8 Zeichen)" required minlength="8" autocomplete="current-password">
+      <button class="btn pri" id="aBtn" type="submit">Anmelden</button>
+    </form>
+    <button class="link" id="aForgot" type="button">Passwort vergessen?</button>
+    <div class="msg" id="aMsg" role="status"></div>
+  </div>
+</section>
+
+<!-- App -->
+<div id="appView" class="hidden">
+  <header class="top">
+    <button class="iconbtn" id="btnMenu" aria-label="Menü öffnen" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1 id="title">Sammlung</h1>
+    <button class="iconbtn" id="btnAcc" aria-label="Konto" aria-controls="accMenu" aria-expanded="false"><span class="avatar" id="avatar">?</span></button>
+  </header>
+  <div class="scrim" id="scrim"></div>
+  <nav class="drawer" id="drawer" aria-label="Hauptmenü">
+    <div class="brand"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M14 4l6 6M17 7l-9 9a3 3 0 1 1-4-4l9-9"/></svg></i>Gear-Markt</div>
+    <button class="nav" data-view="collection">Sammlung <span class="cnt" id="nCol"></span></button>
+    <button class="nav" data-view="searches">Suchaufträge <span id="nSrch"></span></button>
+    <button class="nav" data-view="market">Markt <span class="cnt" id="nMkt"></span></button>
+    <button class="nav" data-view="sources">Durchsuchte Märkte</button>
+    <button class="nav" data-view="log">Protokoll</button>
+    <button class="nav" data-view="runs">Agent-Läufe</button>
+    <div style="margin-top:auto" class="small muted" id="drawerFoot"></div>
+  </nav>
+  <div class="menu" id="accMenu" role="menu">
+    <div class="who"><b id="whoName"></b><div class="small muted" id="whoMail"></div></div>
+    <button role="menuitem" id="mProfile">Profil bearbeiten</button>
+    <button role="menuitem" id="mPass">Passwort ändern</button>
+    <button role="menuitem" id="mOut">Abmelden</button>
+  </div>
+  <main id="main"></main>
+  <button class="fab hidden" id="fab" aria-label="Neu anlegen">+</button>
+</div>
+
+<div class="scrim" id="sheetScrim" style="z-index:55"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <header><button id="sheetClose">Schließen</button><h2 id="sheetTitle"></h2><button class="r" id="sheetAction"></button></header>
+  <div class="body" id="sheetBody"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="filePick" accept="image/*" multiple hidden>
+
+<script>
+{
+const SB_URL = "https://robpyyzsgcjxfdausmkz.supabase.co";
+const SB_KEY = "sb_publishable_8m0A-sL2Ks_RUI2ZznrAwg_sbA4lWfJ";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = v => v == null || v === "" ? "–" : new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(+v);
+const dt = v => v ? new Date(v).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+const safeUrl = u => /^https:\/\//i.test(u || "") ? u : null;
+const num = v => { let s = String(v ?? "").replace(/[\s€]/g, ""); if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  return isFinite(+s) ? +s : null; };
+const COND = {mint:"Neuwertig",excellent:"Hervorragend",very_good:"Sehr gut",good:"Gut",fair:"Gebrauchsspuren",poor:"Stark gebraucht"};
+const DOCK = {manual:"Anleitung",schematic:"Schaltplan",spec:"Daten",video_settings:"Einstellungen",video_demo:"Demo",article:"Hintergrund"};
+const KIND = {marketplace:"Marktplatz",dealer:"Händler",classifieds:"Kleinanzeigen"};
+
+let user = null, profile = null, view = "collection", filter = "all", mktQ = "";
+let D = {instruments:[], searches:[], listings:[], categories:[], sources:[]};
+const photoUrl = {};   // Pfad -> signierte URL
+
+function toast(msg, err){ const t = $("toast"); t.textContent = msg; t.className = "toast on" + (err ? " err" : ""); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "toast", 3200); }
+function fail(e, what){ console.error(e); toast((what ? what + ": " : "") + (e && e.message ? e.message : "Unbekannter Fehler"), true);
+  if (user) sb.from("app_event").insert({event:"error", detail:{what, message: String(e && e.message || e).slice(0,300)}, user_agent: navigator.userAgent.slice(0,300)}).then(()=>{}); }
+async function logEvent(event, detail){ try { await sb.from("app_event").insert({event, detail: detail || null, user_agent: navigator.userAgent.slice(0,300)}); } catch {} }
+
+/* ---------------- Anmeldung ---------------- */
+let authMode = "login";
+function setAuthMode(m){
+  authMode = m; $("segLogin").setAttribute("aria-pressed", m === "login"); $("segSignup").setAttribute("aria-pressed", m === "signup");
+  $("aName").classList.toggle("hidden", m !== "signup"); $("aBtn").textContent = m === "signup" ? "Konto erstellen" : "Anmelden";
+  $("aPass").autocomplete = m === "signup" ? "new-password" : "current-password"; $("aMsg").textContent = "";
+}
+$("segLogin").onclick = () => setAuthMode("login");
+$("segSignup").onclick = () => setAuthMode("signup");
+$("authForm").addEventListener("submit", async ev => {
+  ev.preventDefault(); const email = $("aMail").value.trim(), password = $("aPass").value; const msg = $("aMsg"); msg.textContent = "Einen Moment …";
+  if (authMode === "signup"){
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: $("aName").value.trim() || null }, emailRedirectTo: location.origin + location.pathname } });
+    if (error){ msg.textContent = error.message; return; }
+    if (!data.session){ msg.textContent = "Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben."; return; }
+    await logEvent("signup");
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error){ msg.textContent = error.message === "Invalid login credentials" ? "E-Mail oder Passwort ist falsch." : error.message;
+      sb.rpc("log_login_failed", {p_email: email, p_reason: error.message, p_agent: navigator.userAgent}).then(()=>{}); return; }
+    await logEvent("login");
+  }
+});
+$("aForgot").onclick = async () => {
+  const email = $("aMail").value.trim(); if (!email){ $("aMsg").textContent = "Bitte zuerst deine E-Mail-Adresse eintragen."; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $("aMsg").textContent = error ? error.message : "Wenn ein Konto existiert, ist ein Link zum Zurücksetzen unterwegs.";
+};
+
+sb.auth.onAuthStateChange(async (event, session) => {
+  if (event === "PASSWORD_RECOVERY"){ user = session && session.user; showApp(); openPassword(true); return; }
+  if (session && session.user){ const first = !user; user = session.user; if (first) { showApp(); await loadAll(); logEvent("app_open"); } }
+  else { user = null; profile = null; showAuth(); }
+});
+function showAuth(){ $("authView").classList.remove("hidden"); $("appView").classList.add("hidden"); closeAll(); }
+function showApp(){ $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); }
+
+/* ---------------- Menüs ---------------- */
+function closeAll(){ ["drawer","accMenu","scrim"].forEach(id => $(id).classList.remove("on")); $("btnMenu").setAttribute("aria-expanded", false); $("btnAcc").setAttribute("aria-expanded", false); }
+$("btnMenu").onclick = () => { const on = !$("drawer").classList.contains("on"); closeAll(); if (on){ $("drawer").classList.add("on"); $("scrim").classList.add("on"); $("btnMenu").setAttribute("aria-expanded", true); } };
+$("btnAcc").onclick = () => { const on = !$("accMenu").classList.contains("on"); closeAll(); if (on){ $("accMenu").classList.add("on"); $("scrim").classList.add("on"); $("btnAcc").setAttribute("aria-expanded", true); } };
+$("scrim").onclick = closeAll;
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeAll(); closeSheet(); } });
+document.querySelectorAll(".nav").forEach(b => b.onclick = () => { go(b.dataset.view); closeAll(); });
+$("mOut").onclick = async () => { closeAll(); await logEvent("logout"); await sb.auth.signOut(); };
+$("mProfile").onclick = () => { closeAll(); openProfile(); };
+$("mPass").onclick = () => { closeAll(); openPassword(false); };
+
+const TITLES = {collection:"Sammlung", searches:"Suchaufträge", market:"Markt", sources:"Durchsuchte Märkte", log:"Protokoll", runs:"Agent-Läufe"};
+function go(v){ view = v; try { history.replaceState(null, "", "#" + v); } catch {} render(); window.scrollTo(0, 0); }
+
+/* ---------------- Daten ---------------- */
+async function loadAll(){
+  try {
+    const [p, ins, srch, lst, cat, src] = await Promise.all([
+      sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      sb.from("instrument").select("*, model(brand,name,variant), valuation(id,value_low,value_mid,value_high,basis_count,method,valued_at), resource(id,kind,title,url,source,note,storage_path)").order("sold").order("id"),
+      sb.from("search_profile").select("*, search_hit(seen, found_at, listing(*, source(name)))").order("id"),
+      sb.from("listing").select("*, source(name)").eq("status","active").order("last_seen", {ascending:false}).limit(300),
+      sb.from("category").select("*").order("label"),
+      sb.from("source").select("*").order("name")
+    ]);
+    for (const r of [p, ins, srch, lst, cat, src]) if (r.error) throw r.error;
+    profile = p.data; D.instruments = ins.data; D.searches = srch.data; D.listings = lst.data; D.categories = cat.data; D.sources = src.data;
+    D.instruments.forEach(i => (i.valuation || []).sort((a,b) => String(b.valued_at).localeCompare(String(a.valued_at))));
+    await signPhotos();
+    render();
+  } catch(e){ fail(e, "Laden"); }
+}
+async function signPhotos(){
+  const paths = D.instruments.flatMap(i => i.photos || []).filter(p => !photoUrl[p]);
+  if (!paths.length) return;
+  const { data, error } = await sb.storage.from("images").createSignedUrls(paths, 3600);
+  if (error) return console.warn(error);
+  (data || []).forEach(d => { if (d.signedUrl) photoUrl[d.path] = d.signedUrl; });
+}
+const catLabel = id => (D.categories.find(c => c.id === id) || {}).label || id || "";
+const val = i => (i.valuation || [])[0];
+
+/* ---------------- Ansichten ---------------- */
+function render(){
+  if (!user) return;
+  $("title").textContent = TITLES[view];
+  const nm = (profile && profile.display_name) || user.email || "?";
+  $("avatar").textContent = nm.trim().charAt(0).toUpperCase(); $("whoName").textContent = nm; $("whoMail").textContent = user.email || "";
+  $("drawerFoot").textContent = profile && profile.role === "admin" ? "Admin" : "";
+  document.querySelectorAll(".nav").forEach(b => b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"));
+  $("nCol").textContent = D.instruments.filter(i => !i.sold).length || "";
+  $("nMkt").textContent = D.listings.length || "";
+  const unseen = D.searches.reduce((a, s) => a + (s.search_hit || []).filter(h => !h.seen).length, 0);
+  $("nSrch").className = unseen ? "badge" : "cnt"; $("nSrch").textContent = unseen || (D.searches.length || "");
+  $("fab").classList.toggle("hidden", !["collection","searches"].includes(view));
+  ({collection: viewCollection, searches: viewSearches, market: viewMarket, sources: viewSources, log: viewLog, runs: viewRuns})[view]();
+}
+
+function viewCollection(){
+  const own = D.instruments.filter(i => !i.sold);
+  let est = 0, paid = 0, nEst = 0;
+  own.forEach(i => { const v = val(i); paid += +i.purchase_price || 0; if (v){ est += +v.value_mid; nEst++; } else est += +i.purchase_price || 0; });
+  const d = est - paid;
+  const cats = [["all","Alle"], ...D.categories.filter(c => own.some(i => i.category_id === c.id)).map(c => [c.id, c.label]), ["sold","Abgegeben"]];
+  const list = filter === "sold" ? D.instruments.filter(i => i.sold) : filter === "all" ? own : own.filter(i => i.category_id === filter);
+  $("main").innerHTML = `
+    <div class="hero"><div><div class="lbl">Geschätzter Wert</div><div class="big num">${esc(eur(est))}</div></div>
+      <div class="side"><div class="lbl">bezahlt ${esc(eur(paid))}</div><b class="num">${d >= 0 ? "+" : "−"}${esc(eur(Math.abs(d)))}</b></div>
+      <div class="lbl" style="grid-column:1/-1">${own.length} Teile · ${nEst} geschätzt</div></div>
+    <div class="chips" role="toolbar">${cats.map(([k,l]) => `<button class="chip" data-filter="${esc(k)}" aria-pressed="${filter === k}">${esc(l)}</button>`).join("")}</div>
+    ${list.length ? `<div class="group">${list.map(rowInstrument).join("")}</div>` : `<div class="empty">${own.length ? "Nichts in dieser Kategorie." : "Noch keine Instrumente. Tippe auf + um dein erstes anzulegen."}</div>`}`;
+}
+function rowInstrument(i){
+  const v = val(i), p = (i.photos || [])[0], img = p && photoUrl[p];
+  const mid = i.sold ? i.sold_price : v ? v.value_mid : i.purchase_price;
+  const delta = i.sold ? (i.sold_price != null && i.purchase_price != null ? i.sold_price - i.purchase_price : null) : (v && i.purchase_price != null ? v.value_mid - i.purchase_price : null);
+  const sub = [catLabel(i.category_id), i.year, i.sold ? "abgegeben " + (i.sold_year || "") : (!v ? "noch nicht geschätzt" : "")].filter(Boolean).join(" · ");
+  return `<button class="row" data-open="${esc(i.id)}"><span class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : "♪"}</span>
+    <span style="flex:1"><span class="t">${esc(i.title)}</span><span class="s">${esc(sub)}</span></span>
+    <span class="v"><b class="num">${esc(eur(mid))}</b>${delta != null ? `<span class="num ${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : "−"}${esc(eur(Math.abs(delta)))}</span>` : ""}</span></button>`;
+}
+
+function viewSearches(){
+  $("main").innerHTML = D.searches.length ? D.searches.map(s => {
+    const hits = (s.search_hit || []).filter(h => h.listing).sort((a,b) => String(b.found_at).localeCompare(String(a.found_at)));
+    const unseen = hits.filter(h => !h.seen).length;
+    const crit = [catLabel(s.category_id), s.year_from || s.year_to ? `${s.year_from || "…"}–${s.year_to || "…"}` : "", s.max_price ? "bis " + eur(s.max_price) : "", s.active ? "" : "pausiert"].filter(Boolean).join(" · ");
+    return `<div class="section">${esc(s.query)} ${unseen ? `<span class="pill acc">${unseen} neu</span>` : ""}</div>
+      <div class="group">${hits.length ? hits.slice(0, 8).map(h => rowListing(h.listing)).join("") : `<div class="row"><span class="s">Noch keine Treffer · ${esc(crit)}</span></div>`}</div>
+      <div class="chips" style="padding-top:8px">${unseen ? `<button class="chip" data-seen="${esc(s.id)}">Als gesehen markieren</button>` : ""}<button class="chip" data-toggle="${esc(s.id)}">${s.active ? "Pausieren" : "Fortsetzen"}</button><button class="chip" data-sdel="${esc(s.id)}">Löschen</button><span class="small muted" style="align-self:center">${esc(crit)}</span></div>`;
+  }).join("") : `<div class="empty">Noch keine Suchaufträge. Tippe auf + und lege z. B. „Fender Jaguar vintage“ an.</div>`;
+}
+function rowListing(l){
+  const u = safeUrl(l.external_url);
+  const deal = l.deal_score != null && +l.deal_score < -5 ? `<span class="pill acc">${Math.round(-l.deal_score)} % unter Markt</span>` : "";
+  const inner = `<span style="flex:1"><span class="t">${esc(l.title)}</span><span class="s">${esc([l.source && l.source.name, l.location, l.year].filter(Boolean).join(" · "))} ${deal}</span></span><span class="v"><b class="num">${esc(eur(l.price))}</b></span>`;
+  return u ? `<a class="row" style="text-decoration:none;color:inherit" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="row">${inner}</div>`;
+}
+
+function viewMarket(){
+  const q = mktQ.toLowerCase();
+  const L = D.listings.filter(l => !q || (l.title + " " + (l.location || "")).toLowerCase().includes(q)).sort((a,b) => (a.deal_score ?? 999) - (b.deal_score ?? 999));
+  $("main").innerHTML = `<input class="search" id="mktSearch" type="search" placeholder="Angebote durchsuchen" value="${esc(mktQ)}" aria-label="Angebote durchsuchen">
+    <div class="small muted" style="margin:0 4px 8px">${L.length} aktive Angebote · beste Deals zuerst</div>
+    ${L.length ? `<div class="group">${L.map(rowListing).join("")}</div>` : `<div class="empty">Keine Angebote gefunden.</div>`}`;
+  const inp = $("mktSearch"); inp.oninput = () => { mktQ = inp.value; const pos = inp.selectionStart; viewMarket(); const n = $("mktSearch"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+
+function viewSources(){
+  $("main").innerHTML = `<div class="group">${D.sources.map(s => { const u = safeUrl(s.base_url);
+    return `<div class="row" style="align-items:flex-start"><span style="flex:1"><span class="t">${esc(s.name)} <span class="pill">${esc(KIND[s.kind] || "Quelle")}</span>${s.active ? "" : ' <span class="pill">pausiert</span>'}</span>
+      <span class="s">${esc(s.method || "Websuche")}</span>${s.note ? `<span class="s">${esc(s.note)}</span>` : ""}${u ? `<span class="s"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\/(www\.)?/, "").slice(0, 48))}</a></span>` : ""}</span>
+      ${profile && profile.role === "admin" ? `<button class="chip" data-srctoggle="${esc(s.id)}" data-on="${s.active ? 1 : 0}">${s.active ? "Pausieren" : "Aktivieren"}</button>` : ""}</div>`; }).join("")}</div>
+    <p class="small muted" style="margin:10px 4px">Die Märkte werden vom Markt-Agenten regelmäßig durchsucht.</p>`;
+}
+
+let logTab = "changes";
+async function viewLog(){
+  const admin = profile && profile.role === "admin";
+  const tabs = [["changes","Änderungen"],["events","Ereignisse"], ...(admin ? [["auth","Logins (Admin)"]] : [])];
+  $("main").innerHTML = `<div class="chips">${tabs.map(([k,l]) => `<button class="chip" data-logtab="${k}" aria-pressed="${logTab === k}">${l}</button>`).join("")}</div><div id="logBody" class="empty">Lade …</div>`;
+  try {
+    let html = "";
+    if (logTab === "changes"){
+      const { data, error } = await sb.from("audit_log").select("*").order("at", {ascending:false}).limit(150); if (error) throw error;
+      const T = {instrument:"Instrument", search_profile:"Suchauftrag", valuation:"Schätzung", resource:"Unterlage", source:"Markt"};
+      const A = {insert:"angelegt", update:"geändert", delete:"gelöscht"};
+      html = data.map(r => { const o = r.new_data || r.old_data || {};
+        const what = o.title || o.query || o.name || (r.table_name === "valuation" ? eur(o.value_mid) : "") || "#" + r.row_id;
+        const changed = r.action === "update" && r.old_data && r.new_data ? Object.keys(r.new_data).filter(k => JSON.stringify(r.new_data[k]) !== JSON.stringify(r.old_data[k]) && !["created_at"].includes(k)) : [];
+        return `<div class="li"><b>${esc(T[r.table_name] || r.table_name)} ${esc(A[r.action] || r.action)}</b>: ${esc(what)}${changed.length ? `<small>Felder: ${esc(changed.join(", "))}</small>` : ""}<small>${esc(dt(r.at))} · ${r.actor === "app" ? "du (App)" : "Agent/System"}</small></div>`; }).join("");
+    } else if (logTab === "events"){
+      const { data, error } = await sb.from("app_event").select("*").order("at", {ascending:false}).limit(150); if (error) throw error;
+      const E = {login:"Angemeldet", logout:"Abgemeldet", signup:"Registriert", app_open:"App geöffnet", error:"Fehler", login_failed:"Fehlgeschlagene Anmeldung", password_reset_request:"Passwort-Reset angefordert"};
+      html = data.map(r => `<div class="li"><b>${esc(E[r.event] || r.event)}</b>${r.detail ? ` <small>${esc(JSON.stringify(r.detail)).slice(0, 160)}</small>` : ""}<small>${esc(dt(r.at))}${r.user_agent ? " · " + esc(r.user_agent.slice(0, 60)) : ""}</small></div>`).join("");
+    } else {
+      const { data, error } = await sb.rpc("admin_auth_log", {lim: 150}); if (error) throw error;
+      html = (data || []).map(r => `<div class="li"><b>${esc(r.action)}</b> ${esc(r.actor || "")}<small>${esc(dt(r.at))} · IP ${esc(r.ip || "–")}</small></div>`).join("");
+    }
+    $("logBody").outerHTML = html ? `<div class="list log">${html}</div>` : `<div class="empty">Noch keine Einträge.</div>`;
+  } catch(e){ $("logBody").textContent = "Protokoll konnte nicht geladen werden."; fail(e, "Protokoll"); }
+}
+
+async function viewRuns(){
+  $("main").innerHTML = `<div class="empty">Lade …</div>`;
+  const { data, error } = await sb.from("agent_run").select("*").order("started_at", {ascending:false}).limit(50);
+  if (error){ fail(error, "Agent-Läufe"); return; }
+  const S = {ok:"erfolgreich", partial:"teilweise", failed:"fehlgeschlagen", running:"läuft"};
+  $("main").innerHTML = data.length ? `<div class="list">${data.map(r => `<div class="li"><b>${r.kind === "markt" ? "Markt-Lauf" : r.kind === "doku" ? "Doku-Lauf" : "Lauf"}</b> <span class="pill ${r.status === "failed" ? "acc" : ""}">${esc(S[r.status] || r.status)}</span>
+    <small>${esc(dt(r.started_at))}${r.finished_at ? " – " + esc(dt(r.finished_at)) : ""}</small>${r.summary ? `<small>${esc(r.summary)}</small>` : ""}${r.errors ? `<small class="down">${esc(JSON.stringify(r.errors)).slice(0, 200)}</small>` : ""}</div>`).join("")}</div>` : `<div class="empty">Noch keine Agent-Läufe.</div>`;
+}
+
+/* ---------------- Blatt (Details, Formulare) ---------------- */
+let sheetAct = null;
+function openSheet(title, html, actionLabel, onAction){
+  $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; $("sheetBody").scrollTop = 0;
+  $("sheetAction").textContent = actionLabel || ""; sheetAct = onAction || null;
+  $("sheet").classList.add("on"); $("sheetScrim").classList.add("on"); document.body.style.overflow = "hidden";
+}
+function closeSheet(){ $("sheet").classList.remove("on"); $("sheetScrim").classList.remove("on"); document.body.style.overflow = ""; }
+$("sheetClose").onclick = closeSheet; $("sheetScrim").onclick = closeSheet;
+$("sheetAction").onclick = () => sheetAct && sheetAct();
+
+async function openInstrument(id){
+  const i = D.instruments.find(x => String(x.id) === String(id)); if (!i) return;
+  const v = val(i), photos = (i.photos || []).map(p => photoUrl[p]).filter(Boolean);
+  const spec = [["Modell", i.model ? [i.model.brand, i.model.name, i.model.variant].filter(Boolean).join(" ") : ""], ["Kategorie", catLabel(i.category_id)], ["Baujahr", i.year], ["Farbe", i.color], ["Seriennr.", i.serial_no],
+    ["Zustand", COND[i.condition]], ["Original", i.all_original == null ? "" : i.all_original ? "ja" : "nein"], ["Gekauft", [i.purchase_year, i.purchased_from].filter(Boolean).join(", ")],
+    ["Kaufpreis", i.purchase_price != null ? eur(i.purchase_price) : ""], ...(i.sold ? [["Abgegeben", [i.sold_year, i.sold_to, i.sold_price != null ? eur(i.sold_price) : ""].filter(Boolean).join(" · ")]] : [])].filter(r => r[1]);
+  let valHtml = "";
+  if (v){ const lo = +v.value_low, hi = +v.value_high, mid = +v.value_mid, pp = i.purchase_price != null ? +i.purchase_price : null;
+    const pos = x => Math.max(0, Math.min(100, (x - lo) / Math.max(1, hi - lo) * 100));
+    valHtml = `<div class="valuebox"><div class="small muted">Geschätzter Marktwert</div><div class="big num">${esc(eur(mid))}</div>
+      <div class="bar"><i style="left:${pos(mid)}%"></i>${pp != null && pp >= lo && pp <= hi ? `<i style="left:${pos(pp)}%;background:var(--muted)" title="Kaufpreis"></i>` : ""}</div>
+      <div class="small muted num" style="display:flex;justify-content:space-between"><span>${esc(eur(lo))}</span><span>${+v.basis_count ? esc(v.basis_count) + " Vergleiche" : "Richtwert"}</span><span>${esc(eur(hi))}</span></div>
+      ${pp != null ? `<div style="margin-top:8px">Gegenüber Kaufpreis: <b class="num ${mid - pp >= 0 ? "up" : "down"}">${mid - pp >= 0 ? "+" : "−"}${esc(eur(Math.abs(mid - pp)))}</b></div>` : ""}
+      ${v.method ? `<details style="margin-top:8px"><summary class="small muted">Wie geschätzt?</summary><p class="small">${esc(v.method)}</p></details>` : ""}</div>`;
+  } else valHtml = `<div class="valuebox"><div class="small muted">Noch keine Schätzung – kommt mit dem nächsten Markt-Lauf.</div></div>`;
+  const hist = (i.valuation || []).slice(0, 8);
+  const docs = (i.resource || []).filter(r => safeUrl(r.url) || r.storage_path).sort((a,b) => String(a.kind).localeCompare(String(b.kind)));
+  openSheet(i.title, `
+    ${photos.length ? `<div class="gallery">${photos.map(u => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""}
+    ${valHtml}
+    ${i.notes ? `<div class="valuebox small">${esc(i.notes)}</div>` : ""}
+    <div class="kv">${spec.map(([k, x]) => `<div>${esc(k)}</div><div>${esc(x)}</div>`).join("")}</div>
+    ${docs.length ? `<div class="section">Anleitung & Videos</div><div class="list" id="docList">${docs.map(r => `<a class="li" data-doc="${esc(r.id)}" ${r.storage_path ? "" : `href="${esc(safeUrl(r.url))}"`} target="_blank" rel="noopener"><span class="pill">${esc(DOCK[r.kind] || "Link")}</span> ${esc(r.title)}${r.storage_path ? ' <small class="up">geschützt in der Cloud – Link wird erzeugt …</small>' : ""}${r.note ? `<small>${esc(r.note)}</small>` : ""}</a>`).join("")}</div>` : ""}
+    ${hist.length > 1 ? `<div class="section">Wertverlauf</div><div class="list">${hist.map(h => `<div class="li num">${esc(eur(h.value_mid))} <small>${esc(dt(h.valued_at))} · Spanne ${esc(eur(h.value_low))}–${esc(eur(h.value_high))}</small></div>`).join("")}</div>` : ""}
+    <div class="actions">
+      <button class="btn" data-photo="${esc(i.id)}">Foto hinzufügen</button>
+      ${i.sold ? "" : `<button class="btn" data-sell="${esc(i.id)}">Als abgegeben markieren</button>`}
+      <button class="btn dng" data-del="${esc(i.id)}">Löschen</button>
+    </div>`);
+  // Geschützte Dokument-Links holen
+  for (const r of docs.filter(r => r.storage_path)){
+    const { data } = await sb.rpc("get_doc_link", {rid: r.id});
+    const a = document.querySelector(`[data-doc="${CSS.escape(String(r.id))}"]`);
+    if (a && data && /^https:\/\/robpyyzsgcjxfdausmkz\.supabase\.co\/functions\/v1\/get-doc\?t=[a-f0-9]{48}$/.test(data)){ a.href = data; const s = a.querySelector("small.up"); if (s) s.textContent = "geschützt in der Cloud · Link 1 Std. gültig"; }
+  }
+}
+
+function formNewInstrument(){
+  openSheet("Neues Instrument", `<form id="fNew">
+    <label class="field"><span>Bezeichnung *</span><input name="title" required placeholder="z. B. Fender Jaguar 1965 Sunburst"></label>
+    <label class="field"><span>Kategorie</span><select name="cat">${D.categories.map(c => `<option value="${esc(c.id)}"${c.id === "guitar" ? " selected" : ""}>${esc(c.label)}</option>`).join("")}</select></label>
+    <label class="field"><span>Hersteller</span><input name="brand" placeholder="Fender"></label>
+    <label class="field"><span>Modell</span><input name="name" placeholder="Jaguar"></label>
+    <label class="field"><span>Variante</span><input name="variant" placeholder="Pre-CBS"></label>
+    <label class="field"><span>Baujahr</span><input name="year" inputmode="numeric"></label>
+    <label class="field"><span>Zustand</span><select name="cond"><option value="">–</option>${Object.entries(COND).map(([k,l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+    <label class="field"><span>Kaufjahr</span><input name="py" inputmode="numeric"></label>
+    <label class="field"><span>Kaufpreis (€)</span><input name="pp" inputmode="decimal"></label>
+    <label class="field"><span>Gekauft bei</span><input name="pf"></label>
+    <label class="field"><span>Notiz</span><textarea name="notes" rows="2"></textarea></label>
+  </form><p class="small muted">Fotos kannst du nach dem Speichern hinzufügen.</p>`, "Sichern", saveNewInstrument);
+}
+async function saveNewInstrument(){
+  const f = $("fNew"); if (!f.reportValidity()) return; const g = Object.fromEntries(new FormData(f));
+  try {
+    let model_id = null;
+    if (g.brand.trim() && g.name.trim()){
+      let q = sb.from("model").select("id").eq("category_id", g.cat).eq("brand", g.brand.trim()).eq("name", g.name.trim());
+      q = g.variant.trim() ? q.eq("variant", g.variant.trim()) : q.is("variant", null);
+      const { data: m } = await q.maybeSingle();
+      if (m) model_id = m.id;
+      else { const { data: n, error } = await sb.from("model").insert({category_id: g.cat, brand: g.brand.trim(), name: g.name.trim(), variant: g.variant.trim() || null}).select("id").single(); if (error) throw error; model_id = n.id; }
+    }
+    const { error } = await sb.from("instrument").insert({ model_id, category_id: g.cat, title: g.title.trim(), year: num(g.year), condition: g.cond || null,
+      purchase_year: num(g.py), purchase_price: num(g.pp), purchased_from: g.pf.trim() || null, notes: g.notes.trim() || null });
+    if (error) throw error;
+    closeSheet(); toast("Gespeichert. Der Marktwert folgt mit dem nächsten Markt-Lauf."); loadAll();
+  } catch(e){ fail(e, "Speichern"); }
+}
+function formNewSearch(){
+  openSheet("Neuer Suchauftrag", `<form id="fSrch">
+    <label class="field"><span>Wonach suchen? *</span><input name="q" required placeholder="z. B. Fender Jaguar vintage"></label>
+    <label class="field"><span>Kategorie</span><select name="cat">${D.categories.map(c => `<option value="${esc(c.id)}"${c.id === "guitar" ? " selected" : ""}>${esc(c.label)}</option>`).join("")}</select></label>
+    <label class="field"><span>Baujahr ab</span><input name="yf" inputmode="numeric"></label>
+    <label class="field"><span>Baujahr bis</span><input name="yt" inputmode="numeric"></label>
+    <label class="field"><span>Höchstpreis (€)</span><input name="mp" inputmode="decimal"></label></form>`, "Anlegen", async () => {
+    const f = $("fSrch"); if (!f.reportValidity()) return; const g = Object.fromEntries(new FormData(f));
+    const { error } = await sb.from("search_profile").insert({query: g.q.trim(), category_id: g.cat, year_from: num(g.yf), year_to: num(g.yt), max_price: num(g.mp)});
+    if (error) return fail(error, "Suchauftrag"); closeSheet(); toast("Suchauftrag angelegt. Treffer kommen mit dem nächsten Markt-Lauf."); loadAll();
+  });
+}
+function formSell(id){
+  openSheet("Als abgegeben markieren", `<form id="fSell">
+    <label class="field"><span>Jahr</span><input name="y" inputmode="numeric" value="${new Date().getFullYear()}"></label>
+    <label class="field"><span>Erlös (€)</span><input name="p" inputmode="decimal"></label>
+    <label class="field"><span>An wen</span><input name="to"></label></form>`, "Sichern", async () => {
+    const g = Object.fromEntries(new FormData($("fSell")));
+    const { error } = await sb.from("instrument").update({sold: true, sold_year: num(g.y), sold_price: num(g.p), sold_to: g.to.trim() || null}).eq("id", id);
+    if (error) return fail(error, "Speichern"); closeSheet(); toast("Gespeichert."); loadAll();
+  });
+}
+function confirmDelete(id){
+  const i = D.instruments.find(x => String(x.id) === String(id));
+  openSheet("Löschen?", `<p>„${esc(i && i.title)}“ samt Schätzungen und Unterlagen wirklich löschen? Das lässt sich nicht rückgängig machen; im Protokoll bleibt der Eintrag sichtbar.</p>
+    <div class="actions"><button class="btn dng" id="delYes">Endgültig löschen</button></div>`);
+  $("delYes").onclick = async () => {
+    const { error } = await sb.from("instrument").delete().eq("id", id);
+    if (error) return fail(error, "Löschen");
+    if (i && i.photos && i.photos.length) sb.storage.from("images").remove(i.photos).then(()=>{});
+    closeSheet(); toast("Gelöscht."); loadAll();
+  };
+}
+function openProfile(){
+  openSheet("Profil", `<form id="fProf"><label class="field"><span>Anzeigename</span><input name="n" value="${esc(profile && profile.display_name)}"></label>
+    <label class="field"><span>E-Mail</span><input value="${esc(user.email)}" disabled></label></form>
+    <p class="small muted">Rolle: ${esc(profile && profile.role === "admin" ? "Admin" : "Nutzer")} · Konto seit ${esc(dt(user.created_at))}</p>`, "Sichern", async () => {
+    const n = new FormData($("fProf")).get("n").trim();
+    const { error } = await sb.from("profiles").update({display_name: n || null}).eq("id", user.id);
+    if (error) return fail(error, "Profil"); closeSheet(); toast("Profil gespeichert."); loadAll();
+  });
+}
+function openPassword(recovery){
+  openSheet(recovery ? "Neues Passwort festlegen" : "Passwort ändern", `<form id="fPw"><label class="field"><span>Neues Passwort (mind. 8 Zeichen)</span><input name="p" type="password" minlength="8" required autocomplete="new-password"></label></form>`, "Sichern", async () => {
+    const f = $("fPw"); if (!f.reportValidity()) return;
+    const { error } = await sb.auth.updateUser({password: new FormData(f).get("p")});
+    if (error) return fail(error, "Passwort"); closeSheet(); toast("Passwort geändert."); if (recovery) loadAll();
+  });
+}
+
+/* ---------------- Fotos ---------------- */
+let photoFor = null;
+async function shrink(file){
+  try { const bmp = await createImageBitmap(file, {imageOrientation: "from-image"}); const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.85)) || file; } catch { return file; }
+}
+$("filePick").addEventListener("change", async () => {
+  const files = [...$("filePick").files]; $("filePick").value = ""; const id = photoFor; if (!id || !files.length) return;
+  const i = D.instruments.find(x => String(x.id) === String(id)); const added = [];
+  for (let n = 0; n < files.length; n++){
+    toast(`Lade Foto ${n + 1} von ${files.length} hoch …`);
+    const path = `${user.id}/${id}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + "-" + n}.jpg`;
+    const { error } = await sb.storage.from("images").upload(path, await shrink(files[n]), {contentType: "image/jpeg"});
+    if (error){ fail(error, "Foto"); continue; } added.push(path);
+  }
+  if (!added.length) return;
+  const { error } = await sb.from("instrument").update({photos: [...(i.photos || []), ...added]}).eq("id", id);
+  if (error) return fail(error, "Foto speichern");
+  toast(added.length === 1 ? "Foto gespeichert." : `${added.length} Fotos gespeichert.`); await loadAll(); openInstrument(id);
+});
+
+/* ---------------- Klicks ---------------- */
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest("[data-open],[data-filter],[data-seen],[data-toggle],[data-sdel],[data-logtab],[data-photo],[data-sell],[data-del],[data-srctoggle]"); if (!t) return;
+  const d = t.dataset;
+  if (d.open) openInstrument(d.open);
+  else if (d.filter){ filter = d.filter; render(); }
+  else if (d.logtab){ logTab = d.logtab; render(); }
+  else if (d.photo){ photoFor = d.photo; $("filePick").click(); }
+  else if (d.sell) formSell(d.sell);
+  else if (d.del) confirmDelete(d.del);
+  else if (d.seen){ const ids = D.searches.find(s => String(s.id) === d.seen); const { error } = await sb.from("search_hit").update({seen: true}).eq("search_id", d.seen); if (error) return fail(error); loadAll(); }
+  else if (d.toggle){ const s = D.searches.find(x => String(x.id) === d.toggle); const { error } = await sb.from("search_profile").update({active: !s.active}).eq("id", d.toggle); if (error) return fail(error); loadAll(); }
+  else if (d.sdel){ if (t.dataset.sure !== "1"){ t.dataset.sure = "1"; t.textContent = "Wirklich löschen?"; return; } const { error } = await sb.from("search_profile").delete().eq("id", d.sdel); if (error) return fail(error); toast("Suchauftrag gelöscht."); loadAll(); }
+  else if (d.srctoggle){ const { error } = await sb.from("source").update({active: d.on !== "1"}).eq("id", d.srctoggle); if (error) return fail(error); loadAll(); }
+});
+$("fab").onclick = () => view === "searches" ? formNewSearch() : formNewInstrument();
+
+const start = (location.hash || "").slice(1); if (TITLES[start]) view = start;
+sb.auth.getSession().then(({data}) => { if (!data.session) showAuth(); });
+setAuthMode("login");
+}
+</script>
+</body>
+</html>
