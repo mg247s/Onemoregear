@@ -394,18 +394,21 @@ function rowInstrument(i){
 
 function viewSearches(){
   $("main").innerHTML = D.searches.length ? D.searches.map(s => {
-    const hits = (s.search_hit || []).filter(h => h.listing).sort((a,b) => String(b.found_at).localeCompare(String(a.found_at)));
+    const all = (s.search_hit || []).filter(h => h.listing);
+    const hits = all.filter(h => h.listing.status === "active").sort((a,b) => String(b.listing.listed_at || b.found_at).localeCompare(String(a.listing.listed_at || a.found_at)));
+    const gone = all.length - hits.length;
     const unseen = hits.filter(h => !h.seen).length;
     const crit = [catLabel(s.category_id), s.year_from || s.year_to ? `${s.year_from || "…"}–${s.year_to || "…"}` : "", s.max_price ? "bis " + eur(s.max_price) : "", s.active ? "" : "pausiert"].filter(Boolean).join(" · ");
     return `<div class="section">${esc(s.query)} ${unseen ? `<span class="pill acc">${unseen} neu</span>` : ""}</div>
-      <div class="group">${hits.length ? hits.slice(0, 8).map(h => rowListing(h.listing)).join("") : `<div class="row"><span class="s">Noch keine Treffer · ${esc(crit)}</span></div>`}</div>
+      <div class="group">${hits.length ? hits.slice(0, 8).map(h => rowListing(h.listing)).join("") : `<div class="row"><span class="s">Gerade keine aktiven Angebote · ${esc(crit)}</span></div>`}</div>
+      ${gone ? `<div class="small muted" style="padding:6px 4px 0">${gone} ältere Treffer sind verkauft oder nicht mehr online und werden ausgeblendet.</div>` : ""}
       <div class="chips" style="padding-top:8px">${unseen ? `<button class="chip" data-seen="${esc(s.id)}">Als gesehen markieren</button>` : ""}<button class="chip" data-toggle="${esc(s.id)}">${s.active ? "Pausieren" : "Fortsetzen"}</button><button class="chip" data-sdel="${esc(s.id)}">Löschen</button><span class="small muted" style="align-self:center">${esc(crit)}</span></div>`;
   }).join("") : `<div class="empty">Noch keine Suchaufträge. Tippe auf + und lege z. B. „Fender Jaguar vintage“ an.</div>`;
 }
 function rowListing(l){
   const u = safeUrl(l.external_url);
   const deal = l.deal_score != null && +l.deal_score < -5 ? `<span class="pill acc">${Math.round(-l.deal_score)} % unter Markt</span>` : "";
-  const inner = `<span style="flex:1"><span class="t">${esc(l.title)}</span><span class="s">${esc([l.source && l.source.name, l.location, l.year].filter(Boolean).join(" · "))} ${deal}</span></span><span class="v"><b class="num">${esc(eur(l.price))}</b></span>`;
+  const inner = `<span style="flex:1"><span class="t">${esc(l.title)}</span><span class="s">${esc([l.source && l.source.name, l.location, l.year ? "Bj. " + l.year : "", l.listed_at ? "eingestellt " + new Date(l.listed_at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}) : ""].filter(Boolean).join(" · "))} ${deal}</span></span><span class="v"><b class="num">${esc(eur(l.price))}</b></span>`;
   return u ? `<a class="row" style="text-decoration:none;color:inherit" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="row">${inner}</div>`;
 }
 
