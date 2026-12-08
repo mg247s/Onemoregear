@@ -275,7 +275,12 @@ const TITLES = {collection:"Sammlung", searches:"Suchaufträge", market:"Markt",
 function go(v){ view = v; try { history.replaceState(null, "", "#" + v); } catch {} render(); window.scrollTo(0, 0); }
 
 /* ---------------- Daten ---------------- */
+let lastLoad = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && user && Date.now() - lastLoad > 20000) loadAll();
+});
 async function loadAll(){
+  lastLoad = Date.now();
   try {
     const [p, ins, srch, lst, cat, src] = await Promise.all([
       sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
